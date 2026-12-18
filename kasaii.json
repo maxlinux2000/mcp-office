@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "id": "office",
+  "version": "1.0.0",
+  "name": {
+    "es": "Office",
+    "en": "Office",
+    "fr": "Office",
+    "it": "Office"
+  },
+  "summary": {
+    "es": "Crea documentos Word, Excel y LibreOffice sin conexión",
+    "en": "Creates Word, Excel and LibreOffice files offline",
+    "fr": "Crée des fichiers Word, Excel et LibreOffice hors ligne",
+    "it": "Crea file Word, Excel e LibreOffice senza connessione"
+  },
+  "description": {
+    "es": "Genera documentos de texto (.docx, .odt) y hojas de cálculo (.xlsx, .ods) a partir de lo que le pidas a la IA, sin internet y sin tener Office instalado. Soporta fórmulas, bloquea las peligrosas y ofrece un enlace de descarga en la respuesta.",
+    "en": "Creates text documents (.docx, .odt) and spreadsheets (.xlsx, .ods) from whatever you ask the AI, with no internet and no Office installed. Supports formulas, blocks dangerous ones and gives a download link in the reply.",
+    "fr": "Crée des documents texte (.docx, .odt) et des feuilles de calcul (.xlsx, .ods) à partir de ce que vous demandez à l'IA, sans internet et sans Office installé. Gère les formules, bloque les dangereuses et fournit un lien de téléchargement dans la réponse.",
+    "it": "Crea documenti di testo (.docx, .odt) e fogli di calcolo (.xlsx, .ods) da ciò che chiedi all'IA, senza internet e senza Office installato. Supporta le formule, blocca quelle pericolose e fornisce un link di download nella risposta."
+  },
+  "emoji": "📄",
+  "icon": "assets/icon.svg",
+  "screenshots": [
+    "assets/screenshot-1.png",
+    "assets/screenshot-2.png"
+  ],
+  "category": "productivity",
+  "tags": [
+    "office",
+    "docx",
+    "xlsx",
+    "odt",
+    "ods",
+    "word",
+    "excel",
+    "libreoffice"
+  ],
+  "tools": [
+    {
+      "name": "crear_documento_texto_tool",
+      "description": {
+        "es": "Crea un documento de texto (.docx / .odt) con título y secciones.",
+        "en": "Creates a text document (.docx / .odt) with a title and sections.",
+        "fr": "Crée un document texte (.docx / .odt) avec titre et sections.",
+        "it": "Crea un documento di testo (.docx / .odt) con titolo e sezioni."
+      },
+      "examples": {
+        "es": [
+          "Hazme un informe en Word sobre las ventas del trimestre",
+          "Escribe una carta de presentación en formato LibreOffice"
+        ],
+        "en": [
+          "Write me a Word report about this quarter's sales",
+          "Write a cover letter in LibreOffice format"
+        ],
+        "fr": [
+          "Rédige-moi un rapport Word sur les ventes du trimestre",
+          "Écris une lettre de motivation au format LibreOffice"
+        ],
+        "it": [
+          "Scrivimi un report Word sulle vendite del trimestre",
+          "Scrivi una lettera di presentazione in formato LibreOffice"
+        ]
+      }
+    },
+    {
+      "name": "crear_hoja_calculo_tool",
+      "description": {
+        "es": "Crea una hoja de cálculo (.xlsx / .ods) con columnas, filas y fórmulas.",
+        "en": "Creates a spreadsheet (.xlsx / .ods) with columns, rows and formulas.",
+        "fr": "Crée une feuille de calcul (.xlsx / .ods) avec colonnes, lignes et formules.",
+        "it": "Crea un foglio di calcolo (.xlsx / .ods) con colonne, righe e formule."
+      },
+      "examples": {
+        "es": [
+          "Crea un Excel con mis gastos del mes y el total",
+          "Haz una hoja de cálculo con los datos de la tabla anterior"
+        ],
+        "en": [
+          "Create an Excel file with my monthly expenses and the total",
+          "Make a spreadsheet with the data from the previous table"
+        ],
+        "fr": [
+          "Crée un Excel avec mes dépenses du mois et le total",
+          "Fais une feuille de calcul avec les données du tableau précédent"
+        ],
+        "it": [
+          "Crea un Excel con le mie spese del mese e il totale",
+          "Fai un foglio di calcolo con i dati della tabella precedente"
+        ]
+      }
+    },
+    {
+      "name": "listar_documentos_generados",
+      "description": {
+        "es": "Lista los archivos ya generados, con su enlace de descarga.",
+        "en": "Lists the files already generated, with their download link.",
+        "fr": "Liste les fichiers déjà générés, avec leur lien de téléchargement.",
+        "it": "Elenca i file già generati, con il relativo link di download."
+      },
+      "examples": {
+        "es": [
+          "¿Qué documentos he creado hasta ahora?"
+        ],
+        "en": [
+          "Which documents have I created so far?"
+        ],
+        "fr": [
+          "Quels documents ai-je créés jusqu'à présent ?"
+        ],
+        "it": [
+          "Quali documenti ho creato finora?"
+        ]
+      }
+    }
+  ],
+  "requirements": {
+    "os": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "ram_gb": 0.25,
+    "disk_gb": 0.1,
+    "disk_after_setup_gb": 0.1,
+    "programs": []
+  },
+  "setup": {
+    "needed": false
+  },
+  "permissions": {
+    "network": {
+      "es": "Ninguno: solo escucha en 127.0.0.1 (esta máquina). No envía datos fuera del equipo.",
+      "en": "None: it only listens on 127.0.0.1 (this machine). It sends no data off the computer.",
+      "fr": "Aucun : il n'écoute que sur 127.0.0.1 (cette machine). Il n'envoie aucune donnée hors de l'ordinateur.",
+      "it": "Nessuno: ascolta solo su 127.0.0.1 (questa macchina). Non invia dati fuori dal computer."
+    },
+    "files": {
+      "es": "Solo escribe los documentos que se piden, en su carpeta output/. No ejecuta código.",
+      "en": "It only writes the documents you ask for, in its own output/ folder. It runs no code.",
+      "fr": "Il n'écrit que les documents demandés, dans son dossier output/. Il n'exécute aucun code.",
+      "it": "Scrive solo i documenti richiesti, nella propria cartella output/. Non esegue codice."
+    }
+  },
+  "data": [
+    "output/"
+  ],
+  "install": {
+    "posix": [
+      "bash",
+      "install.sh",
+      "--home",
+      "{target}",
+      "--no-service",
+      "-y"
+    ],
+    "windows": [
+      "powershell",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "install.ps1",
+      "-Target",
+      "{target}",
+      "-NoService"
+    ]
+  },
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/maxlinux2000/mcp-office"
+}

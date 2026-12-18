@@ -1,0 +1,8 @@
+# Versiones acotadas: el código usa la API de mcp 2.x (mcp.server.mcpserver.MCPServer),
+# que NO existe en mcp 1.x. Sin cota, un `pip install` futuro puede romper el servidor.
+# No hace falta el extra [cli]: el servidor no usa el comando `mcp`.
+mcp>=2.0,<3
+python-docx>=1.1,<2
+openpyxl>=3.1,<4
+odfpy>=1.4,<2
+pydantic>=2.12,<3
