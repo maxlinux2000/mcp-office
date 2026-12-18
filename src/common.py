@@ -428,6 +428,35 @@ def entrada_archivo(path: Path, nombre_pedido: Optional[str] = None) -> Dict[str
     return d
 
 
+def respuesta_compacta(resp: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Lo que se entrega al modelo: nombre, enlace de descarga y avisos. Sin rutas, file://, botón HTML
+    ni icono (unos 1.400 caracteres por archivo que solo gastan contexto de un modelo pequeño).
+    Si no hay enlace de descarga (uso fuera de KASAII), se deja la URL file:// para poder abrirlo.
+    """
+    archivos: Dict[str, Any] = {}
+    for fmt, info in resp.get("archivos", {}).items():
+        c: Dict[str, Any] = {"nombre": info["nombre"]}
+        if "enlace_markdown" in info:
+            c["enlace_markdown"] = info["enlace_markdown"]
+        else:
+            c["url"] = info["url"]
+        if info.get("renombrado"):
+            c["renombrado"] = True
+        archivos[fmt] = c
+    out: Dict[str, Any] = {"ok": resp["ok"], "archivos": archivos}
+    if resp["ok"]:
+        hay_dl = any("enlace_markdown" in c for c in archivos.values())
+        out["nota"] = (t("Muestra al usuario el 'enlace_markdown' de cada archivo para que lo descargue.")
+                       if hay_dl else t("Usa la URL file:// para abrirlos localmente."))
+    else:
+        out["mensaje"] = resp["mensaje"]
+    for clave in ("errores", "avisos"):
+        if resp.get(clave):
+            out[clave] = resp[clave]
+    return out
+
+
 def construir_respuesta(
     etiqueta: str,
     resultados: Dict[str, Dict[str, Any]],

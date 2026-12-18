@@ -15,11 +15,11 @@ from typing import Any, Dict, List, Literal, Optional
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt
+from docx.shared import Cm, Pt
 from odf.dc import Creator, Title
 from odf.opendocument import OpenDocumentText
 from odf.style import ParagraphProperties, Style, TextProperties
-from odf.text import H, LineBreak, P, S, Tab
+from odf.text import H, LineBreak, P, S, Span, Tab
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from common import (
@@ -34,6 +34,7 @@ from common import (
     sanitize_filename,
 )
 from i18n import t
+from markdown_lite import bloques, texto_plano
 
 FormatType = Literal["docx", "odt", "ambos"]
 _EXTS = ("docx", "odt", "doc", "txt")
@@ -73,13 +74,41 @@ def _normalizar(secciones: List[Any]) -> List[Seccion]:
     res: List[Seccion] = []
     for s in secciones:
         sec = s if isinstance(s, Seccion) else Seccion.model_validate(s)
-        res.append(Seccion(subtitulo=clean_text(sec.subtitulo).strip(), contenido=clean_text(sec.contenido)))
+        res.append(Seccion(subtitulo=texto_plano(clean_text(sec.subtitulo)), contenido=clean_text(sec.contenido)))
     return res
 
 
 # ---------------------------------------------------------------------------
 # DOCX
 # ---------------------------------------------------------------------------
+def _runs_docx(p: Any, runs: List[Any]) -> None:
+    for texto, negrita, cursiva in runs:
+        r = p.add_run(texto)  # "\n" se convierte en salto de línea
+        r.bold = True if negrita else None
+        r.italic = True if cursiva else None
+
+
+def _bloque_docx(doc: Any, b: Dict[str, Any]) -> None:
+    tipo = b["tipo"]
+    if tipo == "titulo":
+        h = doc.add_heading("", level=min(b["nivel"] + 1, 4))
+        _runs_docx(h, b["runs"])
+        return
+    if tipo == "vineta":
+        p = doc.add_paragraph(style="List Bullet")
+        p.paragraph_format.space_after = Pt(3)
+    elif tipo == "numerada":
+        p = doc.add_paragraph()  # número escrito: así cada lista empieza en su número
+        p.paragraph_format.left_indent = Cm(1.0)
+        p.paragraph_format.first_line_indent = Cm(-0.6)
+        p.paragraph_format.space_after = Pt(3)
+        p.add_run(f"{b['numero']}.\t")
+    else:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(8)
+    _runs_docx(p, b["runs"])
+
+
 def _write_docx(titulo: str, secciones: List[Seccion], destino: str) -> None:
     doc = Document()
 
@@ -92,15 +121,14 @@ def _write_docx(titulo: str, secciones: List[Seccion], destino: str) -> None:
     font.name = "Calibri"
     font.size = Pt(11)
 
-    heading = doc.add_heading(titulo, level=0)
+    heading = doc.add_heading(texto_plano(titulo), level=0)
     heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     for sec in secciones:
         if sec.subtitulo:
             doc.add_heading(sec.subtitulo, level=1)
-        for texto in _parrafos(sec.contenido):
-            p = doc.add_paragraph(texto)  # "\n" se convierte en salto de línea
-            p.paragraph_format.space_after = Pt(8)
+        for b in bloques(sec.contenido):
+            _bloque_docx(doc, b)
 
     doc.save(destino)
 
@@ -156,8 +184,37 @@ def _write_odt(titulo: str, secciones: List[Seccion], destino: str) -> None:
     body_style.addElement(ParagraphProperties(attributes={"marginbottom": "0.25cm"}))
     textdoc.styles.addElement(body_style)
 
+    estilos_runs = {}
+    for clave, (neg, cur) in {"b": (True, False), "i": (False, True), "bi": (True, True)}.items():
+        est = Style(name="T_" + clave, family="text")
+        atributos = {}
+        if neg:
+            atributos["fontweight"] = "bold"
+        if cur:
+            atributos["fontstyle"] = "italic"
+        est.addElement(TextProperties(attributes=atributos))
+        textdoc.automaticstyles.addElement(est)
+        estilos_runs[(neg, cur)] = est
+    lista_style = Style(name="ListItem", family="paragraph")
+    lista_style.addElement(ParagraphProperties(attributes={"marginleft": "1cm", "textindent": "-0.6cm",
+                                                           "marginbottom": "0.1cm"}))
+    textdoc.styles.addElement(lista_style)
+    h3_style = Style(name="Heading3", family="paragraph")
+    h3_style.addElement(TextProperties(attributes={"fontsize": "12pt", "fontweight": "bold"}))
+    h3_style.addElement(ParagraphProperties(attributes={"marginbottom": "0.15cm"}))
+    textdoc.styles.addElement(h3_style)
+
+    def poner_runs(elemento: Any, runs: List[Any]) -> None:
+        for texto, neg, cur in runs:
+            if neg or cur:
+                sp = Span(stylename=estilos_runs[(neg, cur)])
+                add_odf_text(sp, texto)
+                elemento.addElement(sp)
+            else:
+                add_odf_text(elemento, texto)
+
     h = H(outlinelevel=1, stylename=h1_style)
-    add_odf_text(h, titulo)
+    add_odf_text(h, texto_plano(titulo))
     textdoc.text.addElement(h)
 
     for sec in secciones:
@@ -165,9 +222,19 @@ def _write_odt(titulo: str, secciones: List[Seccion], destino: str) -> None:
             h2 = H(outlinelevel=2, stylename=h2_style)
             add_odf_text(h2, sec.subtitulo)
             textdoc.text.addElement(h2)
-        for texto in _parrafos(sec.contenido):
-            p = P(stylename=body_style)
-            add_odf_text(p, texto)
+        for b in bloques(sec.contenido):
+            tipo = b["tipo"]
+            if tipo == "titulo":
+                h3 = H(outlinelevel=min(b["nivel"] + 1, 4), stylename=h3_style)
+                poner_runs(h3, b["runs"])
+                textdoc.text.addElement(h3)
+                continue
+            p = P(stylename=body_style if tipo == "parrafo" else lista_style)
+            if tipo == "vineta":
+                add_odf_text(p, "•\t")
+            elif tipo == "numerada":
+                add_odf_text(p, f"{b['numero']}.\t")
+            poner_runs(p, b["runs"])
             textdoc.text.addElement(p)
 
     textdoc.save(destino)

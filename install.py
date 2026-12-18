@@ -50,7 +50,7 @@ TASK_NAME = "mcp-office"
 SERVICE_NAME = "mcp-office.service"
 LAUNCHD_LABEL = "com.mcp-office.server"
 ENV_NAME = "mcp-office.env"
-FUENTES = ("common.py", "i18n.py", "port_manager.py", "word_writer.py", "sheet_writer.py", "server.py")
+FUENTES = ("common.py", "i18n.py", "markdown_lite.py", "port_manager.py", "word_writer.py", "sheet_writer.py", "server.py")
 EXTRAS = ("requirements.txt", "README.md", "README.en.md", "README.fr.md", "README.it.md", "LICENSE",
           "THIRD_PARTY.md", "kasaii.json", ".gitattributes",
           "start-mcp-office.sh", "start-mcp-office.bat", "install.py", "install.sh", "install.bat", "install.ps1")

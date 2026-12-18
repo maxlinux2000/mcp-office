@@ -37,9 +37,9 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from common import (
-    DOWNLOAD_ICON_SVG, MIME, OUTPUT_DIR, adquirir_instancia_unica, configurar_descargas, configurar_utf8,
+    MIME, OUTPUT_DIR, adquirir_instancia_unica, configurar_descargas, configurar_utf8,
     ensure_output_dir, limpiar_restos,
-    file_url, firma_descarga, url_descarga,
+    file_url, firma_descarga, respuesta_compacta, url_descarga,
 )
 from i18n import idioma_de_cabeceras, idioma_de_contexto, t, usar_idioma
 from port_manager import ENV_TOKEN, HOST, load_existing_port, reservar_puerto_y_guardar_config
@@ -104,13 +104,13 @@ def crear_documento_texto_tool(
     Presenta la URL file:// y el icono al usuario para que pueda abrir el documento.
     """
     with usar_idioma(idioma_de_contexto(ctx)):  # idioma de ESTA llamada (X-Kasaii-Lang / Accept-Language)
-        return crear_documento_texto(
+        return respuesta_compacta(crear_documento_texto(
             titulo=titulo,
             secciones=secciones,
             nombre_archivo=nombre_archivo,
             formato=formato,
             sobrescribir=sobrescribir,
-        )
+        ))
 
 
 @mcp.tool(annotations=_ESCRIBE)
@@ -145,14 +145,14 @@ def crear_hoja_calculo_tool(
     notifican en 'avisos'. La respuesta incluye path, url file:// y download_icon (SVG).
     """
     with usar_idioma(idioma_de_contexto(ctx)):
-        return crear_hoja_calculo(
+        return respuesta_compacta(crear_hoja_calculo(
             nombre_hoja=nombre_hoja,
             columnas=columnas,
             filas=filas,
             nombre_archivo=nombre_archivo,
             formato=formato,
             sobrescribir=sobrescribir,
-        )
+        ))
 
 
 @mcp.tool(annotations=_LEE)
@@ -184,22 +184,19 @@ def _listar(limite: int) -> Dict[str, Any]:
         for f in candidatos[:limite]:
             d: Dict[str, Any] = {
                 "nombre": f.name,
-                "path": str(f),
-                "url": file_url(f),
                 "tamaño_bytes": f.stat().st_size,
                 "modificado": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds"),
             }
             dl = url_descarga(f.name)
             if dl:
-                d["descarga_url"] = dl
                 d["enlace_markdown"] = f"[{t('⬇ Descargar {nombre}', nombre=f.name)}]({dl})"
+            else:
+                d["url"] = file_url(f)
             archivos.append(d)
         return {
             "ok": True,
-            "directorio": str(OUTPUT_DIR),
             "archivos": archivos,
             "total": len(candidatos),
-            "download_icon": DOWNLOAD_ICON_SVG,
         }
     except Exception as e:
         return {"ok": False, "directorio": str(OUTPUT_DIR), "archivos": [], "total": 0, "error": str(e)}

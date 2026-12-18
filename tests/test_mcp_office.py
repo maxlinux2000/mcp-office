@@ -549,6 +549,48 @@ class Servidor(unittest.TestCase):
             srv.should_exit = True; th.join(5); sock.close()
 
 
+class MarkdownYRespuestas(unittest.TestCase):
+    def test_markdown_en_docx(self):
+        r = ww.crear_documento_texto("**Informe** v1", [{"subtitulo": "## Resumen", "contenido":
+            "Texto con **negrita** y *cursiva*.\n\n- uno\n- **dos**\n\n1. primero\n2. segundo\n\n### Detalle\nfin"}], "md_docx", "docx")
+        d = Document(r["archivos"]["docx"]["path"])
+        textos = [p.text for p in d.paragraphs]
+        self.assertFalse(any("**" in x or x.startswith("- ") for x in textos), textos)
+        self.assertIn("Informe v1", textos)
+        p = next(p for p in d.paragraphs if p.text.startswith("Texto con"))
+        self.assertEqual([(r.text, r.bold, r.italic) for r in p.runs if r.bold or r.italic],
+                         [("negrita", True, None), ("cursiva", None, True)])
+        self.assertEqual(sum(p.style.name == "List Bullet" for p in d.paragraphs), 2)
+        self.assertTrue(any(x.startswith("1.") and x.endswith("primero") for x in textos))
+
+    def test_markdown_en_odt(self):
+        r = ww.crear_documento_texto("T", [{"subtitulo": "S", "contenido": "a **b** *c*\n\n- x\n1. y"}], "md_odt", "odt")
+        x = zip_text(r["archivos"]["odt"]["path"], "content.xml")
+        self.assertNotIn("**", x); self.assertIn("text:span", x)
+        self.assertIn("•", x)
+
+    def test_asteriscos_sueltos_se_respetan(self):
+        r = ww.crear_documento_texto("T", [{"subtitulo": "", "contenido": "2 * 3 * 4 = 24 y snake_case_name"}], "md_raro", "docx")
+        self.assertIn("2 * 3 * 4 = 24 y snake_case_name", [p.text for p in Document(r["archivos"]["docx"]["path"]).paragraphs])
+
+    def test_hyperlink_solo_literal(self):
+        import sheet_writer as sw
+        self.assertTrue(sw.analizar_formula('=HYPERLINK("https://example.org","web")')[0])  # dirección literal: permitida
+        ok, motivo = sw.analizar_formula('=HYPERLINK("a"&A2,"web")')
+        self.assertFalse(ok); self.assertIn("HYPERLINK", motivo)
+        self.assertFalse(sw.analizar_formula("=HYPERLINK(B2)")[0])
+        self.assertTrue(sw.analizar_formula("=SUM(A1:A3)")[0])
+
+    def test_respuesta_compacta(self):
+        import common
+        full = ww.crear_documento_texto("T", [], "compacta", "ambos")
+        c = common.respuesta_compacta(full)
+        self.assertEqual(set(c), {"ok", "archivos", "nota"})
+        for info in c["archivos"].values():
+            self.assertLessEqual(set(info), {"nombre", "url", "enlace_markdown", "renombrado"})
+        self.assertLess(len(json.dumps(c)), 600)
+
+
 class Idiomas(unittest.TestCase):
     """Cuatro idiomas (es/en/fr/it): contrato KASAII."""
 

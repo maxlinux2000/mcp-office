@@ -10,6 +10,10 @@ Volver al [README](../README.md).
 - Si el archivo ya existe se guarda como `nombre_1`, `nombre_2`… salvo que se pida `sobrescribir=true`.
 - El guardado es atómico: se escribe un temporal y se renombra; un fallo a medias nunca deja un archivo roto.
 
+## Formato del texto (Markdown)
+
+En los documentos de texto se convierte a formato real: `**negrita**`, `*cursiva*`, listas con `-`, `*` o `+`, listas numeradas (`1.` o `1)`) y títulos (`#` a `######`). Lo que no se reconoce (por ejemplo `2 * 3 * 4`) se deja tal cual.
+
 ## Límites
 
 | Concepto | Máximo |
@@ -25,12 +29,12 @@ Volver al [README](../README.md).
 - Un texto que empieza por `=` se guarda como fórmula si tiene forma de fórmula (paréntesis y comillas equilibrados).
 - Las funciones modernas de Excel reciben el prefijo `_xlfn.` para que se abran bien.
 - En `.ods` las fórmulas se traducen a la sintaxis de LibreOffice.
-- **Se guardan como texto, con un aviso**, las fórmulas con funciones que ejecutan código o acceden a la red (`WEBSERVICE`, `CALL`, `REGISTER`, `EXEC`, `RTD`, `DDE`, `SHELL`, `IMPORTDATA`, `IMPORTXML`, `IMPORTHTML`, `IMPORTRANGE`, `IMPORTFEED`) y las referencias externas.
+- **Se guardan como texto, con un aviso**, las fórmulas con funciones que ejecutan código o acceden a la red (`WEBSERVICE`, `CALL`, `REGISTER`, `EXEC`, `RTD`, `DDE`, `SHELL`, `IMPORTDATA`, `IMPORTXML`, `IMPORTHTML`, `IMPORTRANGE`, `IMPORTFEED`) y las referencias externas. `HYPERLINK` solo se admite con una dirección escrita literalmente (`=HYPERLINK("https://…","texto")`); si la dirección incluye celdas o texto compuesto (`=HYPERLINK("http://x/?"&A2)`) se guarda como texto, porque un clic enviaría el contenido de la celda a esa web.
 
 ## Descargas y seguridad
 
 - El servidor escucha solo en `127.0.0.1`.
-- Cada respuesta incluye `enlace_markdown` y `boton_html` apuntando a `GET /files/<nombre>`.
+- Cada respuesta al modelo incluye solo el nombre, el `enlace_markdown` (apunta a `GET /files/<nombre>`) y los avisos, para gastar poco contexto.
 - Si hay token (`MCP_OFFICE_TOKEN` en `mcp-office.env`), las peticiones MCP exigen `Authorization: Bearer <token>` y los enlaces de descarga llevan una firma HMAC con caducidad.
 - Solo se sirven archivos regulares con extensión `.docx`, `.odt`, `.xlsx` o `.ods` situados directamente en la carpeta de salida.
 
